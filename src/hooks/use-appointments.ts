@@ -5,20 +5,43 @@ import type { Appointment } from "@/types/database";
 
 export function useAppointments(businessId?: string) {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!!businessId);
 
   const refresh = useCallback(async () => {
     if (!businessId) return;
-    setLoading(true);
-    const res = await fetch(`/api/appointments?business_id=${businessId}`);
-    const data = await res.json();
-    setAppointments(data.appointments || []);
-    setLoading(false);
+    try {
+      const res = await fetch(`/api/appointments?business_id=${businessId}`);
+      const data = await res.json();
+      setAppointments(data.appointments || []);
+    } finally {
+      setLoading(false);
+    }
   }, [businessId]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    if (!businessId) {
+      return;
+    }
+
+    let ignore = false;
+    async function load() {
+      setLoading(true);
+      try {
+        const res = await fetch(`/api/appointments?business_id=${businessId}`);
+        const data = await res.json();
+        if (!ignore) {
+          setAppointments(data.appointments || []);
+        }
+      } finally {
+        if (!ignore) {
+          setLoading(false);
+        }
+      }
+    }
+
+    load();
+    return () => { ignore = true; };
+  }, [businessId]);
 
   return { appointments, loading, refresh };
 }

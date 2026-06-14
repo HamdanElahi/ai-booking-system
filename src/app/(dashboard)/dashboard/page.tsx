@@ -26,7 +26,11 @@ export default function DashboardOverviewPage() {
     if (!business?.id) return;
     fetch(`/api/analytics?business_id=${business.id}`)
       .then((r) => r.json())
-      .then((d) => setAnalytics(d.analytics || analytics));
+      .then((d) => {
+        if (d.analytics) {
+          setAnalytics(d.analytics);
+        }
+      });
   }, [business?.id]);
 
   const upcoming = appointments

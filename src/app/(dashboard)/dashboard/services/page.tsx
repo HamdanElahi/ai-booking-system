@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useBusiness } from "@/hooks/use-business";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,16 +18,16 @@ export default function ServicesPage() {
   const [duration, setDuration] = useState("30");
   const [price, setPrice] = useState("0");
 
-  function loadServices() {
+  const loadServices = useCallback(() => {
     if (!business?.id) return;
     fetch(`/api/services?business_id=${business.id}`)
       .then((r) => r.json())
       .then((d) => setServices(d.services || []));
-  }
+  }, [business]);
 
   useEffect(() => {
     loadServices();
-  }, [business?.id]);
+  }, [loadServices]);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();

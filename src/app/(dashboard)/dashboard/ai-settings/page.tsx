@@ -14,33 +14,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { Faq } from "@/types/database";
+import type { Faq, Business } from "@/types/database";
 import { toast } from "sonner";
 
-export default function AiSettingsPage() {
-  const { business, refresh } = useBusiness();
-  const [aiTone, setAiTone] = useState("friendly");
-  const [customPrompt, setCustomPrompt] = useState("");
-  const [faqs, setFaqs] = useState<Faq[]>([]);
-  const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
-
-  useEffect(() => {
-    if (business) {
-      setAiTone(business.ai_tone || "friendly");
-      setCustomPrompt(business.ai_custom_prompt || "");
-    }
-  }, [business]);
-
-  useEffect(() => {
-    if (!business?.id) return;
-    fetch(`/api/faqs?business_id=${business.id}`)
-      .then((r) => r.json())
-      .then((d) => setFaqs(d.faqs || []));
-  }, [business?.id]);
+function AiSettingsForm({ business, refresh }: { business: Business; refresh: () => void }) {
+  const [aiTone, setAiTone] = useState(business.ai_tone || "friendly");
+  const [customPrompt, setCustomPrompt] = useState(business.ai_custom_prompt || "");
 
   async function saveAiSettings() {
-    if (!business?.id) return;
     const res = await fetch("/api/businesses", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -57,6 +38,56 @@ export default function AiSettingsPage() {
       toast.error("Failed to save settings");
     }
   }
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Chatbot personality</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="space-y-2">
+          <Label>Tone</Label>
+          <Select value={aiTone} onValueChange={(v) => v && setAiTone(v)}>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="friendly">Friendly</SelectItem>
+              <SelectItem value="professional">Professional</SelectItem>
+              <SelectItem value="casual">Casual</SelectItem>
+              <SelectItem value="formal">Formal</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="space-y-2">
+          <Label>Custom prompt</Label>
+          <Textarea
+            value={customPrompt}
+            onChange={(e) => setCustomPrompt(e.target.value)}
+            placeholder="Additional instructions for your AI receptionist..."
+            rows={4}
+          />
+        </div>
+        <Button onClick={saveAiSettings}>
+          Save AI settings
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+export default function AiSettingsPage() {
+  const { business, refresh } = useBusiness();
+  const [faqs, setFaqs] = useState<Faq[]>([]);
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState("");
+
+  useEffect(() => {
+    if (!business?.id) return;
+    fetch(`/api/faqs?business_id=${business.id}`)
+      .then((r) => r.json())
+      .then((d) => setFaqs(d.faqs || []));
+  }, [business?.id]);
 
   async function addFaq(e: React.FormEvent) {
     e.preventDefault();
@@ -83,39 +114,13 @@ export default function AiSettingsPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Chatbot personality</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>Tone</Label>
-              <Select value={aiTone} onValueChange={(v) => v && setAiTone(v)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="friendly">Friendly</SelectItem>
-                  <SelectItem value="professional">Professional</SelectItem>
-                  <SelectItem value="casual">Casual</SelectItem>
-                  <SelectItem value="formal">Formal</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Custom prompt</Label>
-              <Textarea
-                value={customPrompt}
-                onChange={(e) => setCustomPrompt(e.target.value)}
-                placeholder="Additional instructions for your AI receptionist..."
-                rows={4}
-              />
-            </div>
-            <Button onClick={saveAiSettings} disabled={!business}>
-              Save AI settings
-            </Button>
-          </CardContent>
-        </Card>
+        {business ? (
+          <AiSettingsForm key={business.id} business={business} refresh={refresh} />
+        ) : (
+          <Card className="flex h-[300px] items-center justify-center">
+            <p className="text-muted-foreground">Loading business settings...</p>
+          </Card>
+        )}
 
         <Card>
           <CardHeader>
